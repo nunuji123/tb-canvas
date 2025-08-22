@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Canvas分辨率测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        button {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+        .table-wrapper {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🎯 Demo Canvas分辨率测试</h1>
+        <p>这个页面用于测试修复后的demo.html中Canvas表格在高分辨率显示器上的文字清晰度。</p>
+        
+        <div class="info">
+            <h3>📊 当前设备信息</h3>
+            <p><strong>设备像素比:</strong> <span id="devicePixelRatio">检测中...</span></p>
+            <p><strong>屏幕分辨率:</strong> <span id="screenResolution">检测中...</span></p>
+            <p><strong>Canvas状态:</strong> <span id="canvasStatus">检测中...</span></p>
+        </div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+            <button onclick="testCanvasResolution()">测试Canvas分辨率</button>
+            <button onclick="forceRefresh()" class="btn-secondary">强制刷新</button>
+            <button onclick="showCanvasInfo()" class="btn-secondary">显示Canvas信息</button>
+        </div>
+        
+        <div class="table-wrapper">
+            <div id="table-container"></div>
+        </div>
+        
+        <div class="info">
+            <h3>💡 如何判断修复效果</h3>
+            <ul>
+                <li>在高分辨率显示器上，修复后的Canvas文字应该更清晰</li>
+                <li>设备像素比 > 1 时，修复效果更明显</li>
+                <li>可以放大页面来观察文字边缘的清晰度</li>
+                <li>对比修复前后的文字渲染质量</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="./src/CanvasTable.js"></script>
+    <script>
+        let table;
+        
+        // 初始化
+        function init() {
+            // 获取设备信息
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const screenWidth = window.screen.width;
+            const screenHeight = window.screen.height;
+            
+            document.getElementById('devicePixelRatio').textContent = devicePixelRatio;
+            document.getElementById('screenResolution').textContent = `${screenWidth} × ${screenHeight}`;
+            
+            // 创建CanvasTable
+            const config = {
+                width: 1160,
+                height: 400,
+                rowHeight: 32,
+                columns: [
+                    { key: 'id', title: 'ID', width: 80, type: 'number', sortable: true },
+                    { key: 'name', title: '姓名', width: 120, type: 'text', sortable: true },
+                    { key: 'age', title: '年龄', width: 80, type: 'number', sortable: true },
+                    { key: 'email', title: '邮箱', width: 200, type: 'text' },
+                    { key: 'phone', title: '电话', width: 150, type: 'text' },
+                    { key: 'city', title: '城市', width: 100, type: 'text' },
+                    { key: 'company', title: '公司', width: 150, type: 'text' },
+                    { key: 'salary', title: '薪资', width: 100, type: 'number', sortable: true }
+                ]
+            };
+            
+            table = new CanvasTable('#table-container', config);
+            
+            // 生成测试数据
+            const testData = [];
+            for (let i = 1; i <= 50; i++) {
+                testData.push({
+                    id: i,
+                    name: `用户${i}`,
+                    age: Math.floor(Math.random() * 50) + 20,
+                    email: `user${i}@example.com`,
+                    phone: `138${String(Math.floor(Math.random() * 100000000)).padStart(8, '0')}`,
+                    city: ['北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '西安'][Math.floor(Math.random() * 8)],
+                    company: `公司${Math.floor(Math.random() * 100) + 1}`,
+                    salary: Math.floor(Math.random() * 50000) + 10000
+                });
+            }
+            
+            table.setData(testData);
+            
+            // 更新状态
+            updateCanvasStatus();
+        }
+        
+        // 更新Canvas状态
+        function updateCanvasStatus() {
+            if (!table || !table.canvas) {
+                document.getElementById('canvasStatus').textContent = '表格未初始化';
+                return;
+            }
+            
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const canvas = table.canvas;
+            const expectedWidth = table.config.width * devicePixelRatio;
+            const expectedHeight = table.config.height * devicePixelRatio;
+            
+            const isCorrect = canvas.width === expectedWidth && canvas.height === expectedHeight;
+            const status = isCorrect ? '✅ 分辨率设置正确' : '❌ 分辨率设置错误';
+            
+            document.getElementById('canvasStatus').textContent = status;
+        }
+        
+        // 测试Canvas分辨率
+        function testCanvasResolution() {
+            if (!table || !table.canvas) {
+                alert('表格未初始化');
+                return;
+            }
+            
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const canvas = table.canvas;
+            
+            const info = `Canvas分辨率信息:
+            
+实际尺寸 (物理像素): ${canvas.width} × ${canvas.height}
+CSS尺寸 (逻辑像素): ${canvas.style.width} × ${canvas.style.height}
+配置尺寸: ${table.config.width} × ${table.config.height}
+设备像素比: ${devicePixelRatio}
+期望尺寸: ${table.config.width * devicePixelRatio} × ${table.config.height * devicePixelRatio}
+            
+如果设备像素比 > 1，说明已启用高分辨率优化，文字应该更清晰。`;
+            
+            alert(info);
+        }
+        
+        // 强制刷新
+        function forceRefresh() {
+            if (table && table.updateCanvasSize) {
+                table.updateCanvasSize(table.config.width, table.config.height);
+                updateCanvasStatus();
+                alert('Canvas已强制刷新！');
+            } else {
+                alert('表格未初始化或缺少updateCanvasSize方法');
+            }
+        }
+        
+        // 显示Canvas信息
+        function showCanvasInfo() {
+            if (!table || !table.canvas) {
+                alert('表格未初始化');
+                return;
+            }
+            
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const canvas = table.canvas;
+            
+            const info = `设备信息:
+设备像素比: ${devicePixelRatio}
+屏幕分辨率: ${window.screen.width} × ${window.screen.height}
+
+CanvasTable:
+- 实际尺寸: ${canvas.width} × ${canvas.height}
+- CSS尺寸: ${canvas.style.width} × ${canvas.style.height}
+- 配置尺寸: ${table.config.width} × ${table.config.height}
+- 期望尺寸: ${table.config.width * devicePixelRatio} × ${table.config.height * devicePixelRatio}`;
+            
+            alert(info);
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

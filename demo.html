@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高性能Canvas表格 - 完整Demo</title>
+    <style>
+        /* CSS变量定义 */
+        :root {
+            /* 明亮主题 */
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-header: #f5f5f5;
+            --bg-hover: #f0f8ff;
+            --bg-selected: #e3f2fd;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0,0,0,0.1);
+            --primary-color: #2196f3;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --error-color: #f44336;
+        }
+
+        /* 暗黑主题 */
+        [data-theme="dark"] {
+            --bg-primary: #1e1e1e;
+            --bg-secondary: #2d2d2d;
+            --bg-header: #3c3c3c;
+            --bg-hover: #404040;
+            --bg-selected: #1976d2;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --border-color: #404040;
+            --shadow-color: rgba(255,255,255,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 30px;
+            background: var(--bg-primary);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary-color), #64b5f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .control-panel {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px var(--shadow-color);
+        }
+
+        .control-panel h3 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="number"], input[type="text"] {
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+            flex: 1;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+        }
+
+        button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            background: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: #1976d2;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+            border-color: var(--primary-color);
+        }
+
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            padding: 12px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(33, 150, 243, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(33, 150, 243, 0.4);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px var(--shadow-color);
+            text-align: center;
+            transition: transform 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .table-container {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .performance-info {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px var(--shadow-color);
+            margin-bottom: 30px;
+        }
+
+        .performance-info h3 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            transition: background 0.2s ease;
+        }
+
+        .feature-item:hover {
+            background: var(--bg-hover);
+        }
+
+        .feature-icon {
+            width: 24px;
+            height: 24px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()" title="切换主题">
+        🌓
+    </button>
+
+    <div class="container">
+        <div class="header">
+            <h1>🚀 高性能Canvas表格组件</h1>
+            <p>基于HTML5 Canvas的高性能表格，支持大数据量渲染和虚拟滚动</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-panel">
+                <h3>📊 数据控制</h3>
+                <div class="control-group">
+                    <label>数据量:</label>
+                    <div class="input-group">
+                        <input type="number" id="dataSize" value="1000" min="100" max="1000000" step="100">
+                        <button onclick="generateData()">生成数据</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>列数:</label>
+                    <div class="input-group">
+                        <input type="number" id="columnCount" value="8" min="3" max="20" step="1">
+                        <button onclick="updateColumns()">更新列数</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <button onclick="clearData()" class="btn-secondary">清空数据</button>
+                    <button onclick="exportData()" class="btn-secondary">导出数据</button>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>⚡ 性能测试</h3>
+                <div class="control-group">
+                    <button onclick="testPerformance()">开始性能测试</button>
+                    <button onclick="testScrollPerformance()" class="btn-secondary">滚动性能测试</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="testSortPerformance()" class="btn-secondary">排序性能测试</button>
+                    <button onclick="testFilterPerformance()" class="btn-secondary">过滤性能测试</button>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h3>🎨 主题设置</h3>
+                <div class="control-group">
+                    <label>主题模式:</label>
+                    <div class="input-group">
+                        <button onclick="setTheme('light')" id="lightTheme">明亮主题</button>
+                        <button onclick="setTheme('dark')" id="darkTheme">暗黑主题</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <label>行高:</label>
+                    <div class="input-group">
+                        <input type="number" id="rowHeight" value="32" min="24" max="64" step="4">
+                        <button onclick="updateRowHeight()">更新行高</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <button onclick="testCanvasResolution()" class="btn-secondary">测试Canvas分辨率</button>
+                    <button onclick="checkAndFixCanvasResolution()" class="btn-secondary">检查和修复分辨率</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalRows">0</div>
+                <div class="stat-label">总行数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="visibleRows">0</div>
+                <div class="stat-label">可视行数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="renderTime">0ms</div>
+                <div class="stat-label">渲染时间</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="memoryUsage">0MB</div>
+                <div class="stat-label">内存占用</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="fps">60</div>
+                <div class="stat-label">当前FPS</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="devicePixelRatio">1</div>
+                <div class="stat-label">设备像素比</div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在处理数据，请稍候...</p>
+        </div>
+
+        <div class="table-container">
+            <div id="table-container"></div>
+        </div>
+
+        <div class="performance-info">
+            <h3>🎯 性能特性</h3>
+            <div class="feature-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">⚡</div>
+                    <span>虚拟滚动：只渲染可视区域，支持100万+行数据</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🎨</div>
+                    <span>Canvas渲染：无DOM依赖，渲染性能优异</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🌓</div>
+                    <span>主题系统：支持明暗两套主题，可动态切换</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">📱</div>
+                    <span>响应式设计：支持触摸操作和键盘导航</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">🔧</div>
+                    <span>功能丰富：排序、过滤、搜索、列宽调整</span>
+                </div>
+                <div class="feature-item">
+                    <div class="feature-icon">💾</div>
+                    <span>内存优化：内存占用随可视行数线性增长</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./src/CanvasTable.js"></script>
+    <script src="./utils/performance.js"></script>
+    <script>
+        let table;
+        let currentData = [];
+        let performanceTester;
+        let currentTheme = 'light';
+
+        // 初始化
+        function init() {
+            initTable();
+            updateThemeButtons();
+            generateData();
+        }
+
+        // 初始化表格
+        function initTable() {
+            const config = {
+                width: 1200,
+                height: 600,
+                rowHeight: 32,
+                columns: generateColumns(8)
+            };
+            
+            table = new CanvasTable('#table-container', config);
+            performanceTester = new PerformanceTester(table);
+            
+            // 调试信息：检查设备像素比和Canvas设置
+            console.log('Canvas初始化信息:', {
+                devicePixelRatio: window.devicePixelRatio || 1,
+                canvasWidth: table.canvas.width,
+                canvasHeight: table.canvas.height,
+                cssWidth: table.canvas.style.width,
+                cssHeight: table.canvas.style.height,
+                ctxScale: table.ctx.getTransform()
+            });
+            
+            // 自动检测和修复Canvas分辨率问题
+            setTimeout(() => {
+                autoFixCanvasResolution();
+            }, 100);
+            
+            // 监听事件
+            table.canvas.addEventListener('row:select', (event) => {
+                const [rowIndex, rowData] = event.detail;
+                console.log('选中行:', rowIndex, rowData);
+            });
+        }
+
+        // 生成列配置
+        function generateColumns(count) {
+            const columns = [
+                { key: 'id', title: 'ID', width: 80, type: 'number', sortable: true },
+                { key: 'name', title: '姓名', width: 120, type: 'text', sortable: true },
+                { key: 'age', title: '年龄', width: 80, type: 'number', sortable: true },
+                { key: 'email', title: '邮箱', width: 200, type: 'text' },
+                { key: 'phone', title: '电话', width: 150, type: 'text' },
+                { key: 'city', title: '城市', width: 100, type: 'text' },
+                { key: 'company', title: '公司', width: 150, type: 'text' },
+                { key: 'salary', title: '薪资', width: 100, type: 'number', sortable: true }
+            ];
+            
+            return columns.slice(0, count);
+        }
+
+        // 生成测试数据
+        function generateData() {
+            const size = parseInt(document.getElementById('dataSize').value);
+            showLoading(true);
+            
+            setTimeout(() => {
+                const startTime = performance.now();
+                
+                currentData = [];
+                for (let i = 0; i < size; i++) {
+                    currentData.push({
+                        id: i + 1,
+                        name: `用户${i + 1}`,
+                        age: Math.floor(Math.random() * 50) + 20,
+                        email: `user${i + 1}@example.com`,
+                        phone: `138${String(Math.floor(Math.random() * 100000000)).padStart(8, '0')}`,
+                        city: ['北京', '上海', '广州', '深圳', '杭州', '成都', '武汉', '西安'][Math.floor(Math.random() * 8)],
+                        company: `公司${Math.floor(Math.random() * 100) + 1}`,
+                        salary: Math.floor(Math.random() * 50000) + 10000
+                    });
+                }
+                
+                table.setData(currentData);
+                
+                const endTime = performance.now();
+                const renderTime = endTime - startTime;
+                
+                updateStats();
+                document.getElementById('renderTime').textContent = `${renderTime.toFixed(2)}ms`;
+                
+                showLoading(false);
+                console.log(`生成了 ${size} 行数据，渲染时间: ${renderTime.toFixed(2)}ms`);
+            }, 100);
+        }
+
+        // 更新列数
+        function updateColumns() {
+            const count = parseInt(document.getElementById('columnCount').value);
+            table.config.columns = generateColumns(count);
+            table.render();
+        }
+
+        // 更新行高
+        function updateRowHeight() {
+            const height = parseInt(document.getElementById('rowHeight').value);
+            table.config.rowHeight = height;
+            table.visibleRows = Math.ceil((table.config.height - table.config.headerHeight) / height);
+            table.render();
+            updateStats();
+        }
+
+        // 清空数据
+        function clearData() {
+            currentData = [];
+            table.setData([]);
+            updateStats();
+            document.getElementById('renderTime').textContent = '0ms';
+        }
+
+        // 导出数据
+        function exportData() {
+            if (currentData.length === 0) {
+                alert('没有数据可导出');
+                return;
+            }
+            
+            const csv = convertToCSV(currentData);
+            downloadCSV(csv, 'table_data.csv');
+        }
+
+        // 转换为CSV
+        function convertToCSV(data) {
+            if (data.length === 0) return '';
+            
+            const headers = Object.keys(data[0]);
+            const csvRows = [headers.join(',')];
+            
+            for (const row of data) {
+                const values = headers.map(header => {
+                    const value = row[header];
+                    return `"${String(value).replace(/"/g, '""')}"`;
+                });
+                csvRows.push(values.join(','));
+            }
+            
+            return csvRows.join('\n');
+        }
+
+        // 下载CSV
+        function downloadCSV(csv, filename) {
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            link.click();
+        }
+
+        // 性能测试
+        async function testPerformance() {
+            showLoading(true);
+            try {
+                const results = await performanceTester.testRenderPerformance();
+                showPerformanceResults('渲染性能测试', results);
+            } catch (error) {
+                console.error('性能测试失败:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 滚动性能测试
+        async function testScrollPerformance() {
+            showLoading(true);
+            try {
+                const results = await performanceTester.testScrollPerformance();
+                showPerformanceResults('滚动性能测试', results);
+            } catch (error) {
+                console.error('滚动性能测试失败:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 排序性能测试
+        async function testSortPerformance() {
+            showLoading(true);
+            try {
+                const results = await performanceTester.testSortPerformance();
+                showPerformanceResults('排序性能测试', results);
+            } catch (error) {
+                console.error('排序性能测试失败:', error);
+            } finally {
+                showLoading(false);
+            }
+            showLoading(false);
+        }
+
+        // 过滤性能测试
+        async function testFilterPerformance() {
+            showLoading(true);
+            try {
+                const startTime = performance.now();
+                table.filter('name', '用户');
+                const endTime = performance.now();
+                const filterTime = endTime - startTime;
+                
+                alert(`过滤性能测试完成!\n\n过滤10000行数据耗时: ${filterTime.toFixed(2)}ms`);
+            } catch (error) {
+                console.error('过滤性能测试失败:', error);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // 测试Canvas分辨率
+        function testCanvasResolution() {
+            if (!table || !table.canvas) {
+                alert('表格未初始化');
+                return;
+            }
+            
+            const canvas = table.canvas;
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            
+            const info = `Canvas分辨率信息:
+            
+实际尺寸 (物理像素): ${canvas.width} × ${canvas.height}
+CSS尺寸 (逻辑像素): ${canvas.style.width} × ${canvas.style.height}
+设备像素比: ${devicePixelRatio}
+当前主题: ${currentTheme}
+字体设置: ${table.ctx.font}
+            
+如果设备像素比 > 1，说明已启用高分辨率优化，文字应该更清晰。`;
+            
+            alert(info);
+        }
+
+        // 检查和修复Canvas分辨率
+        function checkAndFixCanvasResolution() {
+            if (!table || !table.canvas) {
+                alert('表格未初始化');
+                return;
+            }
+            
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const canvas = table.canvas;
+            
+            // 检查当前设置
+            const currentWidth = canvas.width;
+            const currentHeight = canvas.height;
+            const expectedWidth = table.config.width * devicePixelRatio;
+            const expectedHeight = table.config.height * devicePixelRatio;
+            
+            console.log('Canvas分辨率检查:', {
+                devicePixelRatio,
+                currentWidth,
+                currentHeight,
+                expectedWidth,
+                expectedHeight,
+                needsFix: currentWidth !== expectedWidth || currentHeight !== expectedHeight
+            });
+            
+            // 如果需要修复，强制重新设置
+            if (currentWidth !== expectedWidth || currentHeight !== expectedHeight) {
+                console.log('检测到Canvas分辨率问题，正在修复...');
+                
+                // 使用updateCanvasSize方法来正确修复，避免字体过大问题
+                if (table.updateCanvasSize) {
+                    table.updateCanvasSize(table.config.width, table.config.height);
+                } else {
+                    // 备用修复方法
+                    canvas.width = expectedWidth;
+                    canvas.height = expectedHeight;
+                    canvas.style.width = table.config.width + 'px';
+                    canvas.style.height = table.config.height + 'px';
+                    table.ctx.scale(devicePixelRatio, devicePixelRatio);
+                    table.render();
+                }
+                
+                alert(`Canvas分辨率已修复！
+                
+修复前: ${currentWidth} × ${currentHeight}
+修复后: ${canvas.width} × ${canvas.height}
+设备像素比: ${devicePixelRatio}
+
+现在文字应该更清晰了！`);
+            } else {
+                alert('Canvas分辨率设置正确，无需修复！');
+            }
+        }
+
+        // 自动检测和修复Canvas分辨率
+        function autoFixCanvasResolution() {
+            if (!table || !table.canvas) return;
+            
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const canvas = table.canvas;
+            
+            // 检查当前设置
+            const currentWidth = canvas.width;
+            const currentHeight = canvas.height;
+            const expectedWidth = table.config.width * devicePixelRatio;
+            const expectedHeight = table.config.height * devicePixelRatio;
+            
+            // 如果需要修复，自动修复
+            if (currentWidth !== expectedWidth || currentHeight !== expectedHeight) {
+                console.log('自动检测到Canvas分辨率问题，正在修复...');
+                
+                // 使用updateCanvasSize方法来正确修复，避免字体过大问题
+                if (table.updateCanvasSize) {
+                    table.updateCanvasSize(table.config.width, table.config.height);
+                } else {
+                    // 备用修复方法
+                    canvas.width = expectedWidth;
+                    canvas.height = expectedHeight;
+                    canvas.style.width = table.config.width + 'px';
+                    canvas.style.height = table.config.height + 'px';
+                    table.ctx.scale(devicePixelRatio, devicePixelRatio);
+                    table.render();
+                }
+                
+                console.log('Canvas分辨率已自动修复！');
+            }
+        }
+
+        // 显示性能测试结果
+        function showPerformanceResults(title, results) {
+            const avgTime = results.reduce((sum, r) => sum + (r.renderTime || r.scrollTime || r.sortTime || 0), 0) / results.length;
+            const resultText = results.map(r => {
+                if (r.dataSize) return `${r.dataSize}行: ${(r.renderTime || r.scrollTime || r.sortTime || 0).toFixed(2)}ms`;
+                if (r.column) return `${r.column}: ${r.sortTime.toFixed(2)}ms`;
+                return `步骤${r.step}: ${r.scrollTime.toFixed(2)}ms`;
+            }).join('\n');
+            
+            alert(`${title}完成!\n\n${resultText}\n\n平均耗时: ${avgTime.toFixed(2)}ms`);
+        }
+
+        // 主题切换
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            setTheme(currentTheme);
+        }
+
+        // 设置主题
+        function setTheme(theme) {
+            currentTheme = theme;
+            document.documentElement.setAttribute('data-theme', theme);
+            updateThemeButtons();
+            
+            // 保存主题偏好
+            localStorage.setItem('theme', theme);
+        }
+
+        // 更新主题按钮状态
+        function updateThemeButtons() {
+            document.getElementById('lightTheme').classList.toggle('btn-primary', currentTheme === 'light');
+            document.getElementById('darkTheme').classList.toggle('btn-primary', currentTheme === 'dark');
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('show', show);
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            document.getElementById('totalRows').textContent = currentData.length.toLocaleString();
+            document.getElementById('visibleRows').textContent = table.visibleRows || 0;
+            
+            // 估算内存占用
+            const estimatedMemory = (currentData.length * 8 * 8) / (1024 * 1024);
+            document.getElementById('memoryUsage').textContent = `${estimatedMemory.toFixed(2)}MB`;
+            
+            // 显示设备像素比
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            document.getElementById('devicePixelRatio').textContent = devicePixelRatio;
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            // 恢复主题偏好
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            setTheme(savedTheme);
+            
+            init();
+        });
+
+        // 定期更新FPS
+        setInterval(() => {
+            if (performanceTester && performanceTester.monitor) {
+                const fps = performanceTester.monitor.getAverageFPS();
+                document.getElementById('fps').textContent = Math.round(fps);
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

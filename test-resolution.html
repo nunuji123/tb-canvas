@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas分辨率测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .canvas-wrapper {
+            margin: 20px 0;
+            border: 1px solid #ddd;
+            display: inline-block;
+        }
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .comparison-item {
+            text-align: center;
+        }
+        button {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🎯 Canvas分辨率测试</h1>
+        <p>这个页面用于测试Canvas在高分辨率显示器上的文字清晰度。</p>
+        
+        <div class="info">
+            <h3>📊 当前设备信息</h3>
+            <p><strong>设备像素比:</strong> <span id="devicePixelRatio">检测中...</span></p>
+            <p><strong>屏幕分辨率:</strong> <span id="screenResolution">检测中...</span></p>
+            <p><strong>Canvas尺寸:</strong> <span id="canvasSize">检测中...</span></p>
+        </div>
+        
+        <div class="comparison">
+            <div class="comparison-item">
+                <h3>🔍 修复前 (标准Canvas)</h3>
+                <div class="canvas-wrapper">
+                    <canvas id="standardCanvas" width="300" height="200"></canvas>
+                </div>
+                <p>标准Canvas，可能在高分辨率显示器上文字模糊</p>
+            </div>
+            
+            <div class="comparison-item">
+                <h3>✨ 修复后 (高分辨率Canvas)</h3>
+                <div class="canvas-wrapper">
+                    <canvas id="highResCanvas" width="300" height="200"></canvas>
+                </div>
+                <p>高分辨率Canvas，文字应该更清晰</p>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin: 20px 0;">
+            <button onclick="testTextRendering()">测试文字渲染</button>
+            <button onclick="testGridRendering()">测试网格渲染</button>
+            <button onclick="showCanvasInfo()">显示Canvas信息</button>
+        </div>
+        
+        <div class="info">
+            <h3>💡 如何判断修复效果</h3>
+            <ul>
+                <li>在高分辨率显示器上，修复后的Canvas文字应该更清晰</li>
+                <li>设备像素比 > 1 时，修复效果更明显</li>
+                <li>可以放大页面来观察文字边缘的清晰度</li>
+                <li>对比两个Canvas的文字渲染质量</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let standardCanvas, highResCanvas;
+        let standardCtx, highResCtx;
+        
+        // 初始化
+        function init() {
+            // 获取设备信息
+            const devicePixelRatio = window.devicePixelRatio || 1;
+            const screenWidth = window.screen.width;
+            const screenHeight = window.screen.height;
+            
+            document.getElementById('devicePixelRatio').textContent = devicePixelRatio;
+            document.getElementById('screenResolution').textContent = `${screenWidth} × ${screenHeight}`;
+            
+            // 创建标准Canvas
+            standardCanvas = document.getElementById('standardCanvas');
+            standardCtx = standardCanvas.getContext('2d');
+            
+            // 创建高分辨率Canvas
+            highResCanvas = document.getElementById('highResCanvas');
+            highResCtx = highResCanvas.getContext('2d');
+            
+            // 设置高分辨率Canvas
+            const canvasWidth = 300;
+            const canvasHeight = 200;
+            
+            highResCanvas.width = canvasWidth * devicePixelRatio;
+            highResCanvas.height = canvasHeight * devicePixelRatio;
+            highResCanvas.style.width = canvasWidth + 'px';
+            highResCanvas.style.height = canvasHeight + 'px';
+            highResCtx.scale(devicePixelRatio, devicePixelRatio);
+            
+            document.getElementById('canvasSize').textContent = `${canvasWidth} × ${canvasHeight} (CSS) / ${highResCanvas.width} × ${highResCanvas.height} (实际)`;
+            
+            // 初始渲染
+            testTextRendering();
+        }
+        
+        // 测试文字渲染
+        function testTextRendering() {
+            // 清空Canvas
+            standardCtx.clearRect(0, 0, 300, 200);
+            highResCtx.clearRect(0, 0, 300, 200);
+            
+            // 设置字体
+            standardCtx.font = '16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            standardCtx.textBaseline = 'middle';
+            standardCtx.fillStyle = '#333';
+            
+            highResCtx.font = '16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            highResCtx.textBaseline = 'middle';
+            highResCtx.fillStyle = '#333';
+            
+            // 绘制文字
+            const texts = [
+                'Canvas分辨率测试',
+                '文字清晰度对比',
+                '高分辨率显示器优化',
+                '设备像素比: ' + (window.devicePixelRatio || 1)
+            ];
+            
+            texts.forEach((text, index) => {
+                const y = 30 + index * 30;
+                
+                // 标准Canvas
+                standardCtx.fillText(text, 20, y);
+                
+                // 高分辨率Canvas
+                highResCtx.fillText(text, 20, y);
+            });
+            
+            // 绘制边框
+            standardCtx.strokeStyle = '#2196f3';
+            standardCtx.lineWidth = 2;
+            standardCtx.strokeRect(10, 10, 280, 180);
+            
+            highResCtx.strokeStyle = '#2196f3';
+            highResCtx.lineWidth = 2;
+            highResCtx.strokeRect(10, 10, 280, 180);
+        }
+        
+        // 测试网格渲染
+        function testGridRendering() {
+            // 清空Canvas
+            standardCtx.clearRect(0, 0, 300, 200);
+            highResCtx.clearRect(0, 0, 300, 200);
+            
+            // 设置网格样式
+            standardCtx.strokeStyle = '#e0e0e0';
+            standardCtx.lineWidth = 1;
+            
+            highResCtx.strokeStyle = '#e0e0e0';
+            highResCtx.lineWidth = 1;
+            
+            // 绘制网格
+            for (let x = 0; x <= 300; x += 20) {
+                standardCtx.beginPath();
+                standardCtx.moveTo(x, 0);
+                standardCtx.lineTo(x, 200);
+                standardCtx.stroke();
+                
+                highResCtx.beginPath();
+                highResCtx.moveTo(x, 0);
+                highResCtx.lineTo(x, 200);
+                highResCtx.stroke();
+            }
+            
+            for (let y = 0; y <= 200; y += 20) {
+                standardCtx.beginPath();
+                standardCtx.moveTo(0, y);
+                standardCtx.lineTo(300, y);
+                standardCtx.stroke();
+                
+                highResCtx.beginPath();
+                highResCtx.moveTo(0, y);
+                highResCtx.lineTo(300, y);
+                highResCtx.stroke();
+            }
+            
+            // 添加标题
+            standardCtx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            standardCtx.fillStyle = '#333';
+            standardCtx.textAlign = 'center';
+            standardCtx.fillText('网格测试', 150, 100);
+            
+            highResCtx.font = '18px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            highResCtx.fillStyle = '#333';
+            highResCtx.textAlign = 'center';
+            highResCtx.fillText('网格测试', 150, 100);
+            
+            // 重置文字对齐
+            standardCtx.textAlign = 'left';
+            highResCtx.textAlign = 'left';
+        }
+        
+        // 显示Canvas信息
+        function showCanvasInfo() {
+            const info = `Canvas详细信息:
+            
+标准Canvas:
+- 尺寸: ${standardCanvas.width} × ${standardCanvas.height}
+- CSS尺寸: ${standardCanvas.style.width} × ${standardCanvas.style.height}
+
+高分辨率Canvas:
+- 尺寸: ${highResCanvas.width} × ${highResCanvas.height}
+- CSS尺寸: ${highResCanvas.style.width} × ${highResCanvas.style.height}
+- 设备像素比: ${window.devicePixelRatio || 1}
+
+在高分辨率显示器上，高分辨率Canvas应该显示更清晰的文字和线条。`;
+            
+            alert(info);
+        }
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

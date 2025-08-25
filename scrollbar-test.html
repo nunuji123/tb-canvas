@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>滚动条功能测试</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #202124;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e8f0fe;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #1a73e8;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .btn:hover {
+            background: #1557b0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📜 滚动条功能测试</h1>
+        
+        <div class="info">
+            <strong>测试说明：</strong><br>
+            1. 表格右侧会显示Google风格的滚动条<br>
+            2. 可以使用滚轮滚动<br>
+            3. 可以点击滚动条跳转到指定位置<br>
+            4. 滚动条会根据数据量自动调整大小
+        </div>
+        
+        <div id="tableContainer"></div>
+        
+        <div class="controls">
+            <button class="btn" onclick="addData()">➕ 添加数据</button>
+            <button class="btn" onclick="clearData()">🗑️ 清空数据</button>
+            <button class="btn" onclick="scrollToTop()">⬆️ 顶部</button>
+            <button class="btn" onclick="scrollToMiddle()">⏸️ 中间</button>
+            <button class="btn" onclick="scrollToBottom()">⬇️ 底部</button>
+        </div>
+        
+        <div class="info">
+            <strong>当前数据量：</strong> <span id="dataCount">0</span> 行<br>
+            <strong>当前滚动位置：</strong> <span id="scrollPosition">0</span>px
+        </div>
+    </div>
+
+    <script src="src/CanvasTable.js"></script>
+    <script>
+        const columns = [
+            { key: 'id', title: 'ID', width: 60, type: 'number' },
+            { key: 'name', title: '名称', width: 150, type: 'string' },
+            { key: 'description', title: '描述', width: 300, type: 'string' },
+            { key: 'status', title: '状态', width: 100, type: 'string' },
+            { key: 'date', title: '日期', width: 120, type: 'string' }
+        ];
+
+        const table = new CanvasTable('#tableContainer', {
+            width: 800,
+            height: 400,
+            columns: columns
+        });
+
+        let data = [];
+        let idCounter = 1;
+
+        function addData() {
+            const newData = {
+                id: idCounter++,
+                name: `项目 ${idCounter}`,
+                description: `这是第 ${idCounter} 个项目的详细描述信息，用于测试滚动条功能。`,
+                status: Math.random() > 0.5 ? '活跃' : '暂停',
+                date: new Date().toLocaleDateString()
+            };
+            
+            data.push(newData);
+            table.setData(data);
+            updateInfo();
+        }
+
+        function clearData() {
+            data = [];
+            idCounter = 1;
+            table.setData(data);
+            updateInfo();
+        }
+
+        function scrollToTop() {
+            table.scrollTop = 0;
+            table.calculateVisibleRange();
+            table.render();
+            updateInfo();
+        }
+
+        function scrollToMiddle() {
+            const maxScroll = table.getMaxScrollTop();
+            table.scrollTop = maxScroll / 2;
+            table.calculateVisibleRange();
+            table.render();
+            updateInfo();
+        }
+
+        function scrollToBottom() {
+            table.scrollTop = table.getMaxScrollTop();
+            table.calculateVisibleRange();
+            table.render();
+            updateInfo();
+        }
+
+        function updateInfo() {
+            document.getElementById('dataCount').textContent = data.length;
+            document.getElementById('scrollPosition').textContent = table.scrollTop;
+        }
+
+        // 监听滚动事件
+        table.canvas.addEventListener('scroll', updateInfo);
+
+        // 添加一些初始数据
+        for (let i = 0; i < 15; i++) {
+            addData();
+        }
+    </script>
+</body>
+</html>

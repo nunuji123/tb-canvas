@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>固定操作按钮演示</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #202124;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e8f0fe;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #1a73e8;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .btn:hover {
+            background: #1557b0;
+        }
+        
+        .btn.success {
+            background: #34a853;
+        }
+        
+        .btn.success:hover {
+            background: #2d8e47;
+        }
+        
+        .btn.warning {
+            background: #fbbc04;
+            color: #202124;
+        }
+        
+        .btn.warning:hover {
+            background: #f9ab00;
+        }
+        
+        .layout-diagram {
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .diagram-visual {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .diagram-cell {
+            border: 1px solid #dadce0;
+            padding: 8px;
+            margin: 0 2px;
+            background: white;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .diagram-actions {
+            background: #e8f0fe;
+            border-color: #1a73e8;
+        }
+        
+        .diagram-scrollbar {
+            background: #fbbc04;
+            border-color: #f9ab00;
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .feature {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e8eaed;
+            text-align: center;
+        }
+        
+        .feature h3 {
+            color: #202124;
+            margin: 0 0 10px 0;
+            font-weight: 500;
+        }
+        
+        .feature p {
+            color: #5f6368;
+            margin: 0;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 固定操作按钮演示</h1>
+        
+        <div class="info">
+            <strong>新功能说明：</strong><br>
+            操作按钮现在始终显示在每一行的右侧，不再需要鼠标悬停。<br>
+            这样用户可以随时看到可用的操作，提升操作效率。
+        </div>
+        
+        <div class="layout-diagram">
+            <h3>固定布局结构</h3>
+            <div class="diagram-visual">
+                <div class="diagram-cell">数据列1</div>
+                <div class="diagram-cell">数据列2</div>
+                <div class="diagram-cell">数据列3</div>
+                <div class="diagram-cell">...</div>
+                <div class="diagram-cell diagram-actions">操作按钮<br>(始终显示)</div>
+                <div class="diagram-cell diagram-scrollbar">滚动条</div>
+            </div>
+            <p><strong>关键特性：</strong>操作按钮列始终可见，用户可以随时进行操作</p>
+        </div>
+        
+        <div id="tableContainer"></div>
+        
+        <div class="controls">
+            <button class="btn success" onclick="addData()">➕ 添加数据</button>
+            <button class="btn" onclick="clearData()">🗑️ 清空数据</button>
+            <button class="btn warning" onclick="customizeActions()">⚙️ 自定义操作</button>
+            <button class="btn" onclick="toggleActions()">🔧 切换操作按钮</button>
+        </div>
+        
+        <div class="features">
+            <div class="feature">
+                <h3>🎯 始终可见</h3>
+                <p>操作按钮列始终显示，用户无需悬停即可看到可用操作</p>
+            </div>
+            <div class="feature">
+                <h3>🔧 操作便捷</h3>
+                <p>用户可以快速识别和点击操作按钮，提升工作效率</p>
+            </div>
+            <div class="feature">
+                <h3>📱 布局稳定</h3>
+                <p>表格布局完全稳定，不会因为悬停状态变化而改变</p>
+            </div>
+            <div class="feature">
+                <h3>⚡ 性能优化</h3>
+                <p>无需频繁重绘操作按钮，渲染性能更好</p>
+            </div>
+        </div>
+        
+        <div class="info">
+            <strong>🎯 测试要点：</strong><br>
+            • 观察每一行右侧是否都显示操作按钮<br>
+            • 操作按钮应该始终可见，不需要悬停<br>
+            • 悬停行时按钮会有高亮效果<br>
+            • 点击操作按钮应该能正常触发事件<br>
+            • 表格布局应该完全稳定
+        </div>
+    </div>
+
+    <script src="src/CanvasTable.js"></script>
+    <script>
+        const columns = [
+            { key: 'id', title: 'ID', width: 80, type: 'number' },
+            { key: 'name', title: '项目名称', width: 180, type: 'string' },
+            { key: 'description', title: '项目描述', width: 250, type: 'string' },
+            { key: 'status', title: '状态', width: 100, type: 'string' },
+            { key: 'priority', title: '优先级', width: 80, type: 'string' }
+        ];
+
+        const rowActions = [
+            { key: 'edit', title: '编辑' },
+            { key: 'delete', title: '删除' }
+        ];
+
+        const table = new CanvasTable('#tableContainer', {
+            width: 900,
+            height: 400,
+            columns: columns,
+            rowActions: {
+                enabled: true,
+                width: 0, // 自动计算宽度
+                actions: rowActions,
+                buttonHeight: 28,
+                buttonSpacing: 8,
+                buttonPadding: 12,
+                maxButtonsPerRow: 2, // 每行最多2个按钮
+                showOnHover: false
+            }
+        });
+
+        let data = [];
+        let idCounter = 1;
+
+        function addData() {
+            const names = [
+                '前端框架重构', '后端API优化', '数据库迁移', '性能监控系统',
+                '用户认证模块', '数据可视化', '移动端适配', '自动化测试',
+                'CI/CD流程', '日志分析系统', '缓存优化', '安全审计'
+            ];
+            const descriptions = [
+                '将现有前端代码重构为现代框架，提升开发效率和用户体验',
+                '优化后端API性能，减少响应时间，提升系统吞吐量',
+                '将旧版数据库迁移到新版本，确保数据完整性和性能提升',
+                '建立全面的性能监控系统，实时监控系统运行状态',
+                '完善用户认证和授权机制，提升系统安全性',
+                '构建数据可视化平台，帮助用户更好地理解数据',
+                '优化移动端显示效果，提升移动用户体验',
+                '建立自动化测试体系，提高代码质量和开发效率',
+                '优化持续集成和部署流程，加快产品迭代速度',
+                '构建智能日志分析系统，快速定位和解决问题',
+                '优化缓存策略，提升系统响应速度和并发能力',
+                '进行全面的安全审计，识别和修复潜在安全漏洞'
+            ];
+            const statuses = ['计划中', '进行中', '已完成', '暂停', '测试中'];
+            const priorities = ['高', '中', '低'];
+            
+            const newData = {
+                id: idCounter++,
+                name: names[Math.floor(Math.random() * names.length)],
+                description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                status: statuses[Math.floor(Math.random() * statuses.length)],
+                priority: priorities[Math.floor(Math.random() * priorities.length)]
+            };
+            
+            data.push(newData);
+            table.setData(data);
+        }
+
+        function clearData() {
+            data = [];
+            idCounter = 1;
+            table.setData(data);
+        }
+
+        function customizeActions() {
+            const newActions = [
+                { key: 'view', title: '查看' },
+                { key: 'edit', title: '编辑' },
+                { key: 'copy', title: '复制' },
+                { key: 'delete', title: '删除' }
+            ];
+            table.setRowActions(newActions);
+        }
+
+        function toggleActions() {
+            const enabled = table.config.rowActions.enabled;
+            table.setRowActionsEnabled(!enabled);
+            
+            const statusText = !enabled ? '启用' : '禁用';
+            alert(`已${statusText}操作按钮`);
+        }
+
+        // 监听操作按钮点击事件
+        table.canvas.addEventListener('action:click', (event) => {
+            const [actionKey, rowIndex, rowData] = event.detail;
+            
+            switch (actionKey) {
+                case 'edit':
+                    alert(`编辑项目: ${rowData.name}`);
+                    break;
+                case 'delete':
+                    if (confirm(`确定要删除项目 "${rowData.name}" 吗？`)) {
+                        data.splice(rowIndex, 1);
+                        // 重新分配ID
+                        data.forEach((item, index) => {
+                            item.id = index + 1;
+                        });
+                        table.setData(data);
+                        alert('项目已删除');
+                    }
+                    break;
+                case 'view':
+                    alert(`查看项目: ${rowData.name}\n描述: ${rowData.description}\n状态: ${rowData.status}\n优先级: ${rowData.priority}`);
+                    break;
+                case 'copy':
+                    alert(`复制项目: ${rowData.name}`);
+                    break;
+                default:
+                    alert(`执行操作: ${actionKey}，项目: ${rowData.name}`);
+            }
+        });
+
+        // 添加一些初始数据
+        for (let i = 0; i < 8; i++) {
+            addData();
+        }
+    </script>
+</body>
+</html>

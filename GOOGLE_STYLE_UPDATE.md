@@ -34,7 +34,7 @@ CanvasTable 组件已全面升级为 Google Material Design 风格，提供更�
 - **行分割线**: 使用更细的水平分割线
 - **内容边距**: 增加单元格内容左右边距
 - **滚动条**: 右侧显示Google风格的滚动条，支持点击跳转
-- **行操作**: 右侧显示可配置的操作按钮，支持悬停显示
+- **行操作**: 滚动条左侧显示固定的操作按钮列，始终可见，提升操作效率
 
 ## 🔧 技术实现
 
@@ -157,6 +157,8 @@ table.setRowActions([
 
 查看 `demo-google-style.html` 文件，体验完整的 Google Material Design 风格表格。
 查看 `demo-row-actions.html` 文件，体验行操作功能。
+查看 `layout-test.html` 文件，体验新的布局设计（操作按钮在滚动条左侧）。
+查看 `fixed-actions-demo.html` 文件，体验固定显示的操作按钮列。
 
 ## 🔄 兼容性
 

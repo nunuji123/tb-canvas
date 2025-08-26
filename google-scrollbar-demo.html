@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google 风格滚动条演示</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #202124;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e8f0fe;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #1a73e8;
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .feature {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #e8eaed;
+            text-align: center;
+        }
+        
+        .feature h3 {
+            color: #202124;
+            margin: 0 0 10px 0;
+            font-weight: 500;
+        }
+        
+        .feature p {
+            color: #5f6368;
+            margin: 0;
+            line-height: 1.5;
+        }
+        
+        .scrollbar-info {
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            font-family: monospace;
+        }
+        
+        .scrollbar-info h3 {
+            margin-top: 0;
+            color: #202124;
+        }
+        
+        .scrollbar-info ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        
+        .scrollbar-info li {
+            margin: 5px 0;
+            color: #5f6368;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .btn:hover {
+            background: #1557b0;
+        }
+        
+        .btn.success {
+            background: #34a853;
+        }
+        
+        .btn.success:hover {
+            background: #2d8e47;
+        }
+        
+        .btn.warning {
+            background: #fbbc04;
+            color: #202124;
+        }
+        
+        .btn.warning:hover {
+            background: #f9ab00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Google 风格滚动条演示</h1>
+        
+        <div class="info">
+            <strong>新特性：</strong><br>
+            1. 垂直滚动条：更细的宽度（8px），半透明背景，圆角设计<br>
+            2. 水平滚动条：支持内容超出宽度时的水平滚动<br>
+            3. 悬停效果：滚动条滑块在悬停时会有视觉反馈<br>
+            4. 键盘支持：Shift + 滚轮可以进行水平滚动
+        </div>
+        
+        <div class="scrollbar-info">
+            <h3>滚动条特性</h3>
+            <ul>
+                <li><strong>垂直滚动条：</strong>宽度 8px，半透明轨道，圆角滑块</li>
+                <li><strong>水平滚动条：</strong>高度 8px，当内容超出宽度时显示</li>
+                <li><strong>悬停效果：</strong>滑块在悬停时会变深色</li>
+                <li><strong>交互方式：</strong>点击滚动条轨道、Shift + 滚轮水平滚动</li>
+                <li><strong>视觉风格：</strong>Google Material Design 风格，现代简洁</li>
+            </ul>
+        </div>
+        
+        <div id="tableContainer"></div>
+        
+        <div class="controls">
+            <button class="btn success" onclick="addMoreColumns()">➕ 添加更多列</button>
+            <button class="btn" onclick="addMoreRows()">📝 添加更多行</button>
+            <button class="btn warning" onclick="resetTable()">🔄 重置表格</button>
+        </div>
+        
+        <div class="features">
+            <div class="feature">
+                <h3>🎯 垂直滚动</h3>
+                <p>当数据行数超出可视区域时，右侧会显示 Google 风格的垂直滚动条</p>
+            </div>
+            <div class="feature">
+                <h3>↔️ 水平滚动</h3>
+                <p>当列数超出表格宽度时，底部会显示 Google 风格的水平滚动条</p>
+            </div>
+            <div class="feature">
+                <h3>🖱️ 悬停效果</h3>
+                <p>鼠标悬停在滚动条上时，滑块会显示更深的颜色</p>
+            </div>
+            <div class="feature">
+                <h3>⌨️ 键盘支持</h3>
+                <p>按住 Shift 键滚动鼠标滚轮可以进行水平滚动</p>
+            </div>
+        </div>
+        
+        <div class="info">
+            <strong>🎯 测试要点：</strong><br>
+            • 添加更多行数据，观察垂直滚动条的出现和样式<br>
+            • 添加更多列，观察水平滚动条的出现和样式<br>
+            • 悬停在滚动条上，观察滑块的视觉反馈<br>
+            • 点击滚动条轨道，测试滚动功能<br>
+            • 使用 Shift + 滚轮测试水平滚动
+        </div>
+    </div>
+
+    <script src="src/CanvasTable.js"></script>
+    <script>
+        // 创建更多列来测试水平滚动
+        const baseColumns = [
+            { key: 'id', title: 'ID', width: 80, type: 'number' },
+            { key: 'name', title: '项目名称', width: 200, type: 'string' },
+            { key: 'description', title: '项目描述', width: 300, type: 'string' },
+            { key: 'status', title: '状态', width: 120, type: 'string' },
+            { key: 'priority', title: '优先级', width: 100, type: 'string' },
+            { key: 'assignee', title: '负责人', width: 120, type: 'string' },
+            { key: 'startDate', title: '开始日期', width: 120, type: 'string' },
+            { key: 'endDate', title: '结束日期', width: 120, type: 'string' },
+            { key: 'progress', title: '进度', width: 100, type: 'string' },
+            { key: 'budget', title: '预算', width: 100, type: 'string' }
+        ];
+
+        const rowActions = [
+            { key: 'edit', title: '编辑' },
+            { key: 'delete', title: '删除' },
+            { key: 'view', title: '查看' }
+        ];
+
+        const table = new CanvasTable('#tableContainer', {
+            width: 900,
+            height: 400,
+            columns: baseColumns,
+            rowActions: {
+                enabled: true,
+                width: 0, // 自动计算宽度
+                actions: rowActions,
+                buttonHeight: 28,
+                buttonSpacing: 8,
+                buttonPadding: 12,
+                maxButtonsPerRow: 2, // 每行最多2个按钮
+                showOnHover: false
+            }
+        });
+
+        let data = [];
+        let idCounter = 1;
+
+        function addMoreColumns() {
+            const newColumns = [
+                { key: 'risk', title: '风险等级', width: 100, type: 'string' },
+                { key: 'category', title: '项目类别', width: 120, type: 'string' },
+                { key: 'tags', title: '标签', width: 150, type: 'string' },
+                { key: 'notes', title: '备注', width: 200, type: 'string' }
+            ];
+            
+            const allColumns = [...baseColumns, ...newColumns];
+            table.config.columns = allColumns;
+            table.render();
+            
+            alert('已添加 4 个新列，现在应该能看到水平滚动条了！');
+        }
+
+        function addMoreRows() {
+            const names = [
+                '前端框架重构', '后端API优化', '数据库迁移', '性能监控系统',
+                '用户认证模块', '数据可视化', '移动端适配', '自动化测试',
+                'CI/CD流程', '日志分析系统', '缓存优化', '安全审计',
+                '微服务架构', '容器化部署', '负载均衡', '数据备份',
+                'API网关', '消息队列', '分布式缓存', '服务发现'
+            ];
+            const descriptions = [
+                '将现有前端代码重构为现代框架，提升开发效率和用户体验',
+                '优化后端API性能，减少响应时间，提升系统吞吐量',
+                '将旧版数据库迁移到新版本，确保数据完整性和性能提升',
+                '建立全面的性能监控系统，实时监控系统运行状态',
+                '完善用户认证和授权机制，提升系统安全性',
+                '构建数据可视化平台，帮助用户更好地理解数据',
+                '优化移动端显示效果，提升移动用户体验',
+                '建立自动化测试体系，提高代码质量和开发效率',
+                '优化持续集成和部署流程，加快产品迭代速度',
+                '构建智能日志分析系统，快速定位和解决问题',
+                '优化缓存策略，提升系统响应速度和并发能力',
+                '进行全面的安全审计，识别和修复潜在安全漏洞',
+                '将单体应用拆分为微服务，提升系统可扩展性',
+                '使用Docker容器化部署，简化环境配置和部署流程',
+                '实现负载均衡，提升系统性能和可用性',
+                '建立完善的数据备份和恢复机制',
+                '构建API网关，统一管理所有API接口',
+                '引入消息队列，实现异步处理和系统解耦',
+                '部署分布式缓存，提升数据访问性能',
+                '实现服务发现和注册，支持动态服务管理'
+            ];
+            const statuses = ['计划中', '进行中', '已完成', '暂停', '测试中', '部署中'];
+            const priorities = ['高', '中', '低'];
+            const assignees = ['张三', '李四', '王五', '赵六', '钱七', '孙八'];
+            const progresses = ['0%', '25%', '50%', '75%', '90%', '100%'];
+            const budgets = ['10万', '20万', '50万', '100万', '200万', '500万'];
+            
+            for (let i = 0; i < 5; i++) {
+                const newData = {
+                    id: idCounter++,
+                    name: names[Math.floor(Math.random() * names.length)],
+                    description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                    status: statuses[Math.floor(Math.random() * statuses.length)],
+                    priority: priorities[Math.floor(Math.random() * priorities.length)],
+                    assignee: assignees[Math.floor(Math.random() * assignees.length)],
+                    startDate: '2024-01-01',
+                    endDate: '2024-12-31',
+                    progress: progresses[Math.floor(Math.random() * progresses.length)],
+                    budget: budgets[Math.floor(Math.random() * budgets.length)]
+                };
+                
+                data.push(newData);
+            }
+            
+            table.setData(data);
+            alert('已添加 5 行新数据，现在应该能看到垂直滚动条了！');
+        }
+
+        function resetTable() {
+            data = [];
+            idCounter = 1;
+            table.config.columns = baseColumns;
+            table.setData(data);
+            alert('表格已重置！');
+        }
+
+        // 添加一些初始数据
+        for (let i = 0; i < 15; i++) {
+            const names = [
+                '前端框架重构', '后端API优化', '数据库迁移', '性能监控系统',
+                '用户认证模块', '数据可视化', '移动端适配', '自动化测试'
+            ];
+            const descriptions = [
+                '将现有前端代码重构为现代框架，提升开发效率和用户体验',
+                '优化后端API性能，减少响应时间，提升系统吞吐量',
+                '将旧版数据库迁移到新版本，确保数据完整性和性能提升',
+                '建立全面的性能监控系统，实时监控系统运行状态'
+            ];
+            const statuses = ['计划中', '进行中', '已完成', '暂停'];
+            const priorities = ['高', '中', '低'];
+            const assignees = ['张三', '李四', '王五', '赵六'];
+            const progresses = ['0%', '25%', '50%', '75%'];
+            const budgets = ['10万', '20万', '50万', '100万'];
+            
+            const newData = {
+                id: idCounter++,
+                name: names[Math.floor(Math.random() * names.length)],
+                description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                status: statuses[Math.floor(Math.random() * statuses.length)],
+                priority: priorities[Math.floor(Math.random() * priorities.length)],
+                assignee: assignees[Math.floor(Math.random() * assignees.length)],
+                startDate: '2024-01-01',
+                endDate: '2024-12-31',
+                progress: progresses[Math.floor(Math.random() * progresses.length)],
+                budget: budgets[Math.floor(Math.random() * budgets.length)]
+            };
+            
+            data.push(newData);
+        }
+
+        table.setData(data);
+
+        // 监听操作按钮点击事件
+        table.canvas.addEventListener('action:click', (event) => {
+            const [actionKey, rowIndex, rowData] = event.detail;
+            
+            switch (actionKey) {
+                case 'edit':
+                    alert(`编辑项目: ${rowData.name}`);
+                    break;
+                case 'delete':
+                    if (confirm(`确定要删除项目 "${rowData.name}" 吗？`)) {
+                        data.splice(rowIndex, 1);
+                        data.forEach((item, index) => {
+                            item.id = index + 1;
+                        });
+                        idCounter = data.length + 1;
+                        table.setData(data);
+                        alert('项目已删除');
+                    }
+                    break;
+                case 'view':
+                    alert(`查看项目: ${rowData.name}\n描述: ${rowData.description}\n状态: ${rowData.status}\n优先级: ${rowData.priority}`);
+                    break;
+                default:
+                    alert(`执行操作: ${actionKey}，项目: ${rowData.name}`);
+            }
+        });
+    </script>
+</body>
+</html>

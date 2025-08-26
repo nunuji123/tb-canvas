@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>布局测试 - 操作按钮在滚动条左侧</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #202124;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e8f0fe;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #1a73e8;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .btn:hover {
+            background: #1557b0;
+        }
+        
+        .layout-diagram {
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .diagram-visual {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .diagram-cell {
+            border: 1px solid #dadce0;
+            padding: 8px;
+            margin: 0 2px;
+            background: white;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .diagram-actions {
+            background: #e8f0fe;
+            border-color: #1a73e8;
+        }
+        
+        .diagram-scrollbar {
+            background: #fbbc04;
+            border-color: #f9ab00;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 布局测试 - 操作按钮在滚动条左侧</h1>
+        
+        <div class="info">
+            <strong>新布局说明：</strong><br>
+            1. 操作按钮现在位于滚动条的左侧<br>
+            2. 滚动条始终在最右侧<br>
+            3. 数据区域和操作区域之间有分割线<br>
+            4. 悬停时显示操作按钮，移开时隐藏
+        </div>
+        
+        <div class="layout-diagram">
+            <h3>布局示意图</h3>
+            <div class="diagram-visual">
+                <div class="diagram-cell">数据列1</div>
+                <div class="diagram-cell">数据列2</div>
+                <div class="diagram-cell">数据列3</div>
+                <div class="diagram-cell">...</div>
+                <div class="diagram-cell diagram-actions">操作按钮</div>
+                <div class="diagram-cell diagram-scrollbar">滚动条</div>
+            </div>
+            <p>操作按钮区域宽度：120px | 滚动条宽度：12px</p>
+        </div>
+        
+        <div id="tableContainer"></div>
+        
+        <div class="controls">
+            <button class="btn" onclick="toggleHoverMode()">切换悬停模式</button>
+            <button class="btn" onclick="addData()">添加数据</button>
+            <button class="btn" onclick="clearData()">清空数据</button>
+        </div>
+        
+        <div class="info">
+            <strong>测试要点：</strong><br>
+            • 悬停任意行，右侧会显示操作按钮（滚动条左侧）<br>
+            • 移开鼠标，操作按钮会消失<br>
+            • 滚动条始终在最右侧，可以正常滚动<br>
+            • 操作按钮和滚动条之间有清晰的视觉分隔
+        </div>
+    </div>
+
+    <script src="src/CanvasTable.js"></script>
+    <script>
+        const columns = [
+            { key: 'id', title: 'ID', width: 80, type: 'number' },
+            { key: 'name', title: '名称', width: 200, type: 'string' },
+            { key: 'description', title: '描述', width: 300, type: 'string' },
+            { key: 'status', title: '状态', width: 120, type: 'string' },
+            { key: 'priority', title: '优先级', width: 100, type: 'string' }
+        ];
+
+        const rowActions = [
+            { key: 'edit', title: '编辑' },
+            { key: 'delete', title: '删除' }
+        ];
+
+        const table = new CanvasTable('#tableContainer', {
+            width: 900,
+            height: 400,
+            columns: columns,
+            rowActions: {
+                enabled: true,
+                width: 120,
+                actions: rowActions,
+                buttonHeight: 28,
+                buttonSpacing: 8,
+                showOnHover: true
+            }
+        });
+
+        let data = [];
+        let idCounter = 1;
+
+        function addData() {
+            const names = ['项目A', '项目B', '项目C', '项目D', '项目E', '项目F', '项目G', '项目H'];
+            const descriptions = [
+                '这是一个重要的项目描述',
+                '另一个项目的详细说明',
+                '第三个项目的信息',
+                '第四个项目的描述',
+                '第五个项目的详情',
+                '第六个项目的说明',
+                '第七个项目的信息',
+                '第八个项目的描述'
+            ];
+            const statuses = ['进行中', '已完成', '计划中', '暂停'];
+            const priorities = ['高', '中', '低'];
+            
+            const newData = {
+                id: idCounter++,
+                name: names[Math.floor(Math.random() * names.length)],
+                description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                status: statuses[Math.floor(Math.random() * statuses.length)],
+                priority: priorities[Math.floor(Math.random() * priorities.length)]
+            };
+            
+            data.push(newData);
+            table.setData(data);
+        }
+
+        function clearData() {
+            data = [];
+            idCounter = 1;
+            table.setData(data);
+        }
+
+        function toggleHoverMode() {
+            const currentMode = table.config.rowActions.showOnHover;
+            table.setRowActionsHoverMode(!currentMode);
+            
+            const modeText = !currentMode ? '悬停时显示' : '始终显示';
+            alert(`已切换到：${modeText} 模式`);
+        }
+
+        // 监听操作按钮点击事件
+        table.canvas.addEventListener('action:click', (event) => {
+            const [actionKey, rowIndex, rowData] = event.detail;
+            alert(`点击了 ${actionKey} 操作，项目：${rowData.name}`);
+        });
+
+        // 添加一些初始数据
+        for (let i = 0; i < 15; i++) {
+            addData();
+        }
+    </script>
+</body>
+</html>

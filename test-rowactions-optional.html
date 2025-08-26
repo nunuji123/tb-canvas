@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试 rowActions 可选配置</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #202124;
+            text-align: center;
+        }
+        
+        .info {
+            background: #e8f0fe;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #1a73e8;
+        }
+        
+        .test-section {
+            background: #f8f9fa;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .test-section h3 {
+            margin-top: 0;
+            color: #202124;
+        }
+        
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .btn {
+            background: #1a73e8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        
+        .btn:hover {
+            background: #1557b0;
+        }
+        
+        .btn.success {
+            background: #34a853;
+        }
+        
+        .btn.success:hover {
+            background: #2d8e47;
+        }
+        
+        .btn.warning {
+            background: #fbbc04;
+            color: #202124;
+        }
+        
+        .btn.warning:hover {
+            background: #f9ab00;
+        }
+        
+        .table-container {
+            margin: 20px 0;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .table-info {
+            background: #e8f5e8;
+            border: 1px solid #34a853;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 20px 0;
+            color: #137333;
+        }
+        
+        .table-info.error {
+            background: #fce8e6;
+            border-color: #ea4335;
+            color: #c5221f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 测试 rowActions 可选配置</h1>
+        
+        <div class="info">
+            <strong>测试目标：</strong><br>
+            验证 CanvasTable 在没有配置 rowActions 时能正常工作，不会出现错误<br>
+            只有在明确配置了 rowActions 时才显示操作按钮列
+        </div>
+        
+        <div class="test-section">
+            <h3>测试 1：无 rowActions 配置</h3>
+            <p>这个表格没有配置 rowActions，应该只显示数据列，没有操作按钮列。</p>
+            <div id="table1Container" class="table-container"></div>
+            <div id="table1Info" class="table-info">
+                表格1状态：已创建，无 rowActions 配置
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>测试 2：有 rowActions 配置</h3>
+            <p>这个表格配置了 rowActions，应该显示操作按钮列。</p>
+            <div id="table2Container" class="table-container"></div>
+            <div id="table2Info" class="table-info">
+                表格2状态：已创建，有 rowActions 配置
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn success" onclick="toggleRowActions()">🔄 切换 rowActions</button>
+            <button class="btn" onclick="addMoreData()">📝 添加更多数据</button>
+            <button class="btn" onclick="addMoreActions()">➕ 添加更多操作</button>
+            <button class="btn warning" onclick="resetTables()">🔄 重置表格</button>
+        </div>
+        
+        <div class="info">
+            <strong>🎯 验证要点：</strong><br>
+            • 表格1应该没有操作按钮列，只显示数据列<br>
+            • 表格2应该显示操作按钮列<br>
+            • 切换 rowActions 时不应该出现错误<br>
+            • 滚动条应该正确计算宽度（考虑或不考虑操作按钮列）
+        </div>
+    </div>
+
+    <script src="src/CanvasTable.js"></script>
+    <script>
+        let table1, table2;
+        let data = [];
+        let idCounter = 1;
+
+        // 创建测试数据
+        function createTestData() {
+            const names = [
+                '前端重构', 'API优化', '数据库迁移', '性能监控', '用户认证',
+                '数据可视化', '移动端适配', '自动化测试', 'CI/CD流程', '日志分析'
+            ];
+            const descriptions = [
+                '将现有前端代码重构为现代框架',
+                '优化后端API性能，减少响应时间',
+                '将旧版数据库迁移到新版本',
+                '建立全面的性能监控系统',
+                '完善用户认证和授权机制',
+                '构建数据可视化平台',
+                '优化移动端显示效果',
+                '建立自动化测试体系',
+                '优化持续集成和部署流程',
+                '构建智能日志分析系统'
+            ];
+            const statuses = ['计划中', '进行中', '已完成', '暂停'];
+            const priorities = ['高', '中', '低'];
+            
+            for (let i = 0; i < 20; i++) {
+                const newData = {
+                    id: idCounter++,
+                    name: names[Math.floor(Math.random() * names.length)],
+                    description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                    status: statuses[Math.floor(Math.random() * statuses.length)],
+                    priority: priorities[Math.floor(Math.random() * priorities.length)]
+                };
+                data.push(newData);
+            }
+        }
+
+        // 创建表格1（无 rowActions）
+        function createTable1() {
+            const columns = [
+                { key: 'id', title: 'ID', width: 80, type: 'number' },
+                { key: 'name', title: '项目名称', width: 200, type: 'string' },
+                { key: 'description', title: '项目描述', width: 300, type: 'string' },
+                { key: 'status', title: '状态', width: 120, type: 'string' },
+                { key: 'priority', title: '优先级', width: 100, type: 'string' }
+            ];
+
+            table1 = new CanvasTable('#table1Container', {
+                width: 900,
+                height: 400,
+                columns: columns
+                // 注意：这里没有配置 rowActions
+            });
+
+            table1.setData(data);
+            updateTable1Info();
+        }
+
+        // 创建表格2（有 rowActions）
+        function createTable2() {
+            const columns = [
+                { key: 'id', title: 'ID', width: 80, type: 'number' },
+                { key: 'name', title: '项目名称', width: 200, type: 'string' },
+                { key: 'description', title: '项目描述', width: 300, type: 'string' },
+                { key: 'status', title: '状态', width: 120, type: 'string' },
+                { key: 'priority', title: '优先级', width: 100, type: 'string' }
+            ];
+
+            const rowActions = [
+                { key: 'edit', title: '编辑' },
+                { key: 'delete', title: '删除' }
+            ];
+
+            table2 = new CanvasTable('#table2Container', {
+                width: 900,
+                height: 400,
+                columns: columns,
+                rowActions: {
+                    enabled: true,
+                    width: 0, // 自动计算宽度
+                    actions: rowActions,
+                    buttonHeight: 28,
+                    buttonSpacing: 8,
+                    buttonPadding: 12,
+                    maxButtonsPerRow: 2, // 每行最多2个按钮
+                    showOnHover: false
+                }
+            });
+
+            table2.setData(data);
+            updateTable2Info();
+        }
+
+        // 切换 rowActions
+        function toggleRowActions() {
+            if (table1 && table2) {
+                // 交换配置
+                const tempConfig = table1.config.rowActions;
+                table1.config.rowActions = table2.config.rowActions;
+                table2.config.rowActions = tempConfig;
+                
+                // 重新渲染
+                table1.render();
+                table2.render();
+                
+                updateTable1Info();
+                updateTable2Info();
+                
+                alert('已切换两个表格的 rowActions 配置！');
+            }
+        }
+
+        // 添加更多数据
+        function addMoreData() {
+            const names = ['新项目A', '新项目B', '新项目C', '新项目D', '新项目E'];
+            const descriptions = ['这是一个新的测试项目', '另一个测试项目', '第三个测试项目', '第四个测试项目', '第五个测试项目'];
+            const statuses = ['计划中', '进行中'];
+            const priorities = ['高', '中'];
+            
+            for (let i = 0; i < 5; i++) {
+                const newData = {
+                    id: idCounter++,
+                    name: names[Math.floor(Math.random() * names.length)],
+                    description: descriptions[Math.floor(Math.random() * descriptions.length)],
+                    status: statuses[Math.floor(Math.random() * statuses.length)],
+                    priority: priorities[Math.floor(Math.random() * priorities.length)]
+                };
+                data.push(newData);
+            }
+            
+            if (table1) table1.setData(data);
+            if (table2) table2.setData(data);
+            
+            alert('已添加 5 行新数据！');
+        }
+
+        // 重置表格
+        function resetTables() {
+            data = [];
+            idCounter = 1;
+            createTestData();
+            
+            if (table1) table1.setData(data);
+            if (table2) table2.setData(data);
+            
+            alert('表格已重置！');
+        }
+        
+        // 添加更多操作按钮
+        function addMoreActions() {
+            if (table2 && table2.config.rowActions) {
+                const newActions = [
+                    { key: 'view', title: '查看' },
+                    { key: 'copy', title: '复制' },
+                    { key: 'share', title: '分享' },
+                    { key: 'archive', title: '归档' }
+                ];
+                
+                table2.config.rowActions.actions.push(...newActions);
+                table2.render();
+                
+                alert('已添加 4 个新操作按钮！现在应该能看到按钮换行显示了。');
+            }
+        }
+
+        // 更新表格信息
+        function updateTable1Info() {
+            const info = document.getElementById('table1Info');
+            if (table1 && table1.config.rowActions && table1.config.rowActions.enabled) {
+                info.className = 'table-info';
+                info.innerHTML = '表格1状态：已创建，<strong>有</strong> rowActions 配置';
+            } else {
+                info.className = 'table-info';
+                info.innerHTML = '表格1状态：已创建，<strong>无</strong> rowActions 配置';
+            }
+        }
+
+        function updateTable2Info() {
+            const info = document.getElementById('table2Info');
+            if (table2 && table2.config.rowActions && table2.config.rowActions.enabled) {
+                info.className = 'table-info';
+                info.innerHTML = '表格2状态：已创建，<strong>有</strong> rowActions 配置';
+            } else {
+                info.className = 'table-info';
+                info.innerHTML = '表格2状态：已创建，<strong>无</strong> rowActions 配置';
+            }
+        }
+
+        // 初始化
+        createTestData();
+        createTable1();
+        createTable2();
+
+        // 监听操作按钮点击事件（表格2）
+        if (table2) {
+            table2.canvas.addEventListener('action:click', (event) => {
+                const [actionKey, rowIndex, rowData] = event.detail;
+                
+                switch (actionKey) {
+                    case 'edit':
+                        alert(`编辑项目: ${rowData.name}`);
+                        break;
+                    case 'delete':
+                        if (confirm(`确定要删除项目 "${rowData.name}" 吗？`)) {
+                            data.splice(rowIndex, 1);
+                            data.forEach((item, index) => {
+                                item.id = index + 1;
+                            });
+                            idCounter = data.length + 1;
+                            table2.setData(data);
+                            alert('项目已删除');
+                        }
+                        break;
+                    case 'view':
+                        alert(`查看项目: ${rowData.name}\n描述: ${rowData.description}\n状态: ${rowData.status}\n优先级: ${rowData.priority}`);
+                        break;
+                    case 'copy':
+                        alert(`复制项目: ${rowData.name}`);
+                        break;
+                    case 'share':
+                        alert(`分享项目: ${rowData.name}`);
+                        break;
+                    case 'archive':
+                        alert(`归档项目: ${rowData.name}`);
+                        break;
+                    default:
+                        alert(`执行操作: ${actionKey}，项目: ${rowData.name}`);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

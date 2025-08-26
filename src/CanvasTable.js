@@ -10,6 +10,7 @@ class CanvasTable {
         this.visibleRange = { start: 0, end: 0 };
         this.scrollTop = 0;
         this.scrollLeft = 0;
+        this.hoveredScrollbar = null; // 跟踪悬停的滚动条
         this.selectedRow = -1;
         this.hoveredRow = -1;
         
@@ -31,10 +32,12 @@ class CanvasTable {
             // 行操作配置
             rowActions: {
                 enabled: false,
-                width: 120, // 操作按钮区域宽度
+                width: 0, // 操作按钮区域宽度，0表示自动计算
                 actions: [], // 操作按钮列表
                 buttonHeight: 28, // 按钮高度
                 buttonSpacing: 8, // 按钮间距
+                buttonPadding: 12, // 按钮内边距
+                maxButtonsPerRow: 2, // 每行最大按钮数
                 showOnHover: true // 悬停时显示
             },
             styles: {
@@ -161,6 +164,52 @@ class CanvasTable {
     }
     
     /**
+     * 计算操作按钮列宽度
+     */
+    calculateActionsWidth() {
+        const { rowActions } = this.config;
+        
+        if (!rowActions || !rowActions.enabled || !rowActions.actions || rowActions.actions.length === 0) {
+            return 0;
+        }
+        
+        // 如果设置了固定宽度，使用固定宽度
+        if (rowActions.width > 0) {
+            return rowActions.width;
+        }
+        
+        // 自动计算宽度
+        const { buttonHeight, buttonSpacing, buttonPadding, maxButtonsPerRow, actions } = rowActions;
+        
+        // 计算按钮宽度：基于文本长度和按钮高度
+        let maxButtonWidth = 0;
+        actions.forEach(action => {
+            // 临时设置字体来测量文本宽度
+            this.ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            const textWidth = this.ctx.measureText(action.title).width;
+            // 按钮宽度 = 文本宽度 + 左右内边距 + 最小宽度保证
+            const buttonWidth = Math.max(textWidth + buttonPadding * 2, buttonHeight * 1.5);
+            maxButtonWidth = Math.max(maxButtonWidth, buttonWidth);
+        });
+        
+        // 计算需要的行数
+        const rows = Math.ceil(actions.length / maxButtonsPerRow);
+        
+        // 计算每行的最大宽度
+        let maxRowWidth = 0;
+        for (let i = 0; i < rows; i++) {
+            const startIndex = i * maxButtonsPerRow;
+            const endIndex = Math.min(startIndex + maxButtonsPerRow, actions.length);
+            const buttonsInRow = endIndex - startIndex;
+            const rowWidth = buttonsInRow * maxButtonWidth + (buttonsInRow - 1) * buttonSpacing;
+            maxRowWidth = Math.max(maxRowWidth, rowWidth);
+        }
+        
+        // 返回最大行宽度 + 左右边距
+        return maxRowWidth + buttonPadding * 2;
+    }
+    
+    /**
      * 渲染表格
      */
     render() {
@@ -229,6 +278,30 @@ class CanvasTable {
             
             x += column.width;
         });
+        
+        // 如果启用了行操作，添加操作列头
+        if (config.rowActions && config.rowActions.enabled && config.rowActions.actions && config.rowActions.actions.length > 0) {
+            const scrollbarWidth = 8; // Google风格滚动条宽度
+            const actionsWidth = this.calculateActionsWidth();
+            const actionsX = config.width - scrollbarWidth - actionsWidth;
+            
+            // 操作列头
+            ctx.fillStyle = styles.headerTextColor;
+            ctx.font = '500 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('操作', actionsX + actionsWidth / 2, headerHeight / 2);
+            
+            // 操作列分割线
+            ctx.strokeStyle = styles.dividerColor;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(actionsX, 8);
+            ctx.lineTo(actionsX, headerHeight - 8);
+            ctx.stroke();
+            
+            // 重置文本对齐
+            ctx.textAlign = 'left';
+        }
         
         // 重置字体
         ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
@@ -312,8 +385,8 @@ class CanvasTable {
             });
             
             // 渲染行操作按钮
-            if (rowActions.enabled && rowActions.actions.length > 0) {
-                this.renderRowActions(ctx, i, y, rowHeight, styles, rowActions);
+            if (config.rowActions && config.rowActions.enabled && config.rowActions.actions && config.rowActions.actions.length > 0) {
+                this.renderRowActions(ctx, i, y, rowHeight, styles, config.rowActions);
             }
         }
     }
@@ -330,8 +403,8 @@ class CanvasTable {
         ctx.lineWidth = 0.5;
         
         // 计算数据区域的右边界（排除操作按钮区域和滚动条）
-        const scrollbarWidth = 12;
-        const actionsWidth = rowActions.enabled ? rowActions.width : 0;
+        const scrollbarWidth = 8; // Google风格滚动条宽度
+        const actionsWidth = (config.rowActions && config.rowActions.enabled) ? this.calculateActionsWidth() : 0;
         const dataRightEdge = config.width - scrollbarWidth - actionsWidth;
         
         // 垂直线 - 只在列之间绘制细线
@@ -345,12 +418,15 @@ class CanvasTable {
         });
         
         // 如果启用了行操作，在操作区域左侧添加分割线
-        if (rowActions.enabled) {
+        if (config.rowActions && config.rowActions.enabled) {
             ctx.beginPath();
             ctx.moveTo(dataRightEdge, headerHeight);
             ctx.lineTo(dataRightEdge, config.height);
             ctx.stroke();
         }
+        
+        // 渲染水平滚动条（如果内容超出宽度）
+        this.renderHorizontalScrollbar();
         
         // 水平线 - 只在行之间绘制细线
         for (let i = 1; i <= visibleRange.end - visibleRange.start; i++) {
@@ -423,6 +499,19 @@ class CanvasTable {
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
         
+        // 检查滚动条悬停
+        let newHoveredScrollbar = null;
+        if (this.isClickOnVerticalScrollbar(x, y)) {
+            newHoveredScrollbar = 'vertical';
+        } else if (this.isClickOnHorizontalScrollbar(x, y)) {
+            newHoveredScrollbar = 'horizontal';
+        }
+        
+        if (newHoveredScrollbar !== this.hoveredScrollbar) {
+            this.hoveredScrollbar = newHoveredScrollbar;
+            this.render();
+        }
+        
         // 计算行索引
         if (y > this.config.headerHeight) {
             const rowIndex = Math.floor((y - this.config.headerHeight) / this.config.rowHeight) + this.visibleRange.start;
@@ -447,13 +536,18 @@ class CanvasTable {
         const y = event.clientY - rect.top;
         
         // 检查是否点击了滚动条
-        if (this.isClickOnScrollbar(x, y)) {
-            this.handleScrollbarClick(y);
+        if (this.isClickOnVerticalScrollbar(x, y)) {
+            this.handleVerticalScrollbarClick(y);
+            return;
+        }
+        
+        if (this.isClickOnHorizontalScrollbar(x, y)) {
+            this.handleHorizontalScrollbarClick(x);
             return;
         }
         
         // 检查是否点击了行操作按钮
-        if (this.config.rowActions.enabled) {
+        if (this.config.rowActions && this.config.rowActions.enabled) {
             const actionClick = this.handleActionButtonClick(x, y);
             if (actionClick) {
                 return;
@@ -482,8 +576,8 @@ class CanvasTable {
         if (!rowActions.enabled || rowActions.actions.length === 0) return false;
         
         // 检查是否在操作按钮区域内（滚动条左侧）
-        const scrollbarWidth = 12;
-        const actionsWidth = rowActions.width;
+        const scrollbarWidth = 8; // Google风格滚动条宽度
+        const actionsWidth = this.calculateActionsWidth();
         const actionsX = width - scrollbarWidth - actionsWidth;
         
         if (x < actionsX || x >= width - scrollbarWidth) return false;
@@ -509,21 +603,39 @@ class CanvasTable {
     }
     
     /**
-     * 检查是否点击了滚动条
+     * 检查是否点击了垂直滚动条
      */
-    isClickOnScrollbar(x, y) {
+    isClickOnVerticalScrollbar(x, y) {
         const { width, headerHeight } = this.config;
-        const scrollbarWidth = 12;
-        // 滚动条始终在最右侧
+        const scrollbarWidth = 8; // Google风格滚动条宽度
+        // 垂直滚动条始终在最右侧
         const scrollbarX = width - scrollbarWidth;
         
         return x >= scrollbarX && y >= headerHeight;
     }
     
     /**
-     * 处理滚动条点击
+     * 检查是否点击了水平滚动条
      */
-    handleScrollbarClick(y) {
+    isClickOnHorizontalScrollbar(x, y) {
+        const { width, height, headerHeight } = this.config;
+        const scrollbarHeight = 8; // Google风格滚动条高度
+        const scrollbarY = height - scrollbarHeight;
+        
+        return y >= scrollbarY && x >= 0;
+    }
+    
+    /**
+     * 检查是否点击了滚动条
+     */
+    isClickOnScrollbar(x, y) {
+        return this.isClickOnVerticalScrollbar(x, y) || this.isClickOnHorizontalScrollbar(x, y);
+    }
+    
+    /**
+     * 处理垂直滚动条点击
+     */
+    handleVerticalScrollbarClick(y) {
         const { headerHeight, height, rowHeight } = this.config;
         const maxScrollTop = this.getMaxScrollTop();
         
@@ -541,18 +653,61 @@ class CanvasTable {
     }
     
     /**
+     * 处理水平滚动条点击
+     */
+    handleHorizontalScrollbarClick(x) {
+        const { width, rowNumWidth, columns, rowActions } = this.config;
+        const scrollbarWidth = 8; // Google风格滚动条宽度
+        const viewportWidth = width - scrollbarWidth;
+        
+        // 计算内容总宽度
+        const contentWidth = rowNumWidth + columns.reduce((sum, col) => sum + col.width, 0);
+        const maxScrollLeft = contentWidth - viewportWidth;
+        
+        if (maxScrollLeft <= 0) return;
+        
+        // 计算点击位置对应的滚动位置
+        const clickPosition = x / viewportWidth;
+        const newScrollLeft = Math.round(clickPosition * maxScrollLeft);
+        
+        // 设置新的滚动位置
+        this.scrollLeft = Math.max(0, Math.min(newScrollLeft, maxScrollLeft));
+        this.render();
+    }
+    
+    /**
      * 处理滚轮
      */
     handleWheel(event) {
         event.preventDefault();
         
-        const delta = event.deltaY;
-        const newScrollTop = this.scrollTop + delta;
-        
-        if (newScrollTop >= 0 && newScrollTop <= this.getMaxScrollTop()) {
-            this.scrollTop = newScrollTop;
-            this.calculateVisibleRange();
-            this.render();
+        // 支持水平滚动（Shift + 滚轮）
+        if (event.shiftKey) {
+            const delta = event.deltaY;
+            const { width, rowNumWidth, columns, rowActions } = this.config;
+            const scrollbarWidth = 8;
+            const viewportWidth = width - scrollbarWidth;
+            const actionsWidth = (rowActions && rowActions.enabled) ? this.calculateActionsWidth() : 0;
+            const contentWidth = rowNumWidth + columns.reduce((sum, col) => sum + col.width, 0) + actionsWidth;
+            const maxScrollLeft = contentWidth - viewportWidth;
+            
+            if (maxScrollLeft > 0) {
+                const newScrollLeft = this.scrollLeft + delta;
+                if (newScrollLeft >= 0 && newScrollLeft <= maxScrollLeft) {
+                    this.scrollLeft = newScrollLeft;
+                    this.render();
+                }
+            }
+        } else {
+            // 垂直滚动
+            const delta = event.deltaY;
+            const newScrollTop = this.scrollTop + delta;
+            
+            if (newScrollTop >= 0 && newScrollTop <= this.getMaxScrollTop()) {
+                this.scrollTop = newScrollTop;
+                this.calculateVisibleRange();
+                this.render();
+            }
         }
     }
     
@@ -735,43 +890,79 @@ class CanvasTable {
     }
     
     /**
-     * 渲染滚动条
+     * 渲染垂直滚动条
      */
     renderScrollbar() {
         const { ctx, config, scrollTop, data } = this;
-        const { width, height, headerHeight, rowHeight, styles, rowActions } = config;
+        const { width, height, headerHeight, rowHeight, styles, rowActions } = this.config;
         
         // 只有当数据超出可视区域时才显示滚动条
         const maxScrollTop = this.getMaxScrollTop();
         if (maxScrollTop <= 0) return;
         
-        const scrollbarWidth = 12;
-        // 滚动条始终在最右侧
+        const scrollbarWidth = 8; // Google风格：更细的滚动条
         const scrollbarX = width - scrollbarWidth;
         
-        // 滚动条轨道（背景）
-        ctx.fillStyle = styles.dividerColor;
+        // 滚动条轨道（背景）- 使用半透明颜色
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
         ctx.fillRect(scrollbarX, headerHeight, scrollbarWidth, height - headerHeight);
         
         // 计算滚动条滑块尺寸和位置
         const contentHeight = data.length * rowHeight;
         const viewportHeight = height - headerHeight;
-        const thumbHeight = Math.max((viewportHeight / contentHeight) * viewportHeight, 30);
+        const thumbHeight = Math.max((viewportHeight / contentHeight) * viewportHeight, 40);
         const thumbY = headerHeight + (scrollTop / maxScrollTop) * (viewportHeight - thumbHeight);
         
-        // 滚动条滑块
-        ctx.fillStyle = styles.accentColor;
-        ctx.fillRect(scrollbarX + 2, thumbY, scrollbarWidth - 4, thumbHeight);
-        
-        // 滚动条滑块圆角
-        ctx.fillStyle = styles.accentColor;
-        this.roundRect(ctx, scrollbarX + 2, thumbY, scrollbarWidth - 4, thumbHeight, 6);
+        // 滚动条滑块 - Google风格：圆角矩形，半透明
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        this.roundRect(ctx, scrollbarX + 1, thumbY, scrollbarWidth - 2, thumbHeight, 4);
         ctx.fill();
         
-        // 滚动条滑块悬停效果（如果当前行被悬停）
-        if (this.hoveredRow !== -1) {
-            ctx.fillStyle = styles.rowHoverColor;
-            this.roundRect(ctx, scrollbarX + 2, thumbY, scrollbarWidth - 4, thumbHeight, 6);
+        // 滚动条滑块悬停效果
+        if (this.hoveredScrollbar === 'vertical') {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            this.roundRect(ctx, scrollbarX + 1, thumbY, scrollbarWidth - 2, thumbHeight, 4);
+            ctx.fill();
+        }
+    }
+    
+    /**
+     * 渲染水平滚动条
+     */
+    renderHorizontalScrollbar() {
+        const { ctx, config, scrollLeft } = this;
+        const { width, height, headerHeight, rowNumWidth, columns, rowActions } = config;
+        
+        // 计算内容总宽度
+        const contentWidth = rowNumWidth + columns.reduce((sum, col) => sum + col.width, 0);
+        const actionsWidth = (rowActions && rowActions.enabled) ? this.calculateActionsWidth() : 0;
+        const scrollbarWidth = 8; // Google风格滚动条宽度
+        const viewportWidth = width - scrollbarWidth;
+        
+        // 只有当内容超出可视区域时才显示水平滚动条
+        if (contentWidth <= viewportWidth) return;
+        
+        const maxScrollLeft = contentWidth - viewportWidth;
+        const scrollbarHeight = 8; // Google风格滚动条高度
+        const scrollbarY = height - scrollbarHeight;
+        
+        // 水平滚动条轨道（背景）- 使用半透明颜色
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fillRect(0, scrollbarY, viewportWidth, scrollbarHeight);
+        
+        // 计算水平滚动条滑块尺寸和位置
+        const thumbWidth = Math.max((viewportWidth / contentWidth) * viewportWidth, 40);
+        const thumbX = (scrollLeft / maxScrollLeft) * (viewportWidth - thumbWidth);
+        
+        // 水平滚动条滑块 - Google风格：圆角矩形，半透明
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        this.roundRect(ctx, thumbX + 1, scrollbarY + 1, thumbWidth - 2, scrollbarHeight - 2, 4);
+        ctx.fill();
+        
+        // 水平滚动条滑块悬停效果
+        if (this.hoveredScrollbar === 'horizontal') {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            this.roundRect(ctx, thumbX + 1, scrollbarY + 1, thumbWidth - 2, scrollbarHeight - 2, 4);
             ctx.fill();
         }
     }
@@ -781,43 +972,55 @@ class CanvasTable {
      */
     renderRowActions(ctx, rowIndex, y, rowHeight, styles, rowActions) {
         const { width, headerHeight } = this.config;
-        const { buttonHeight, buttonSpacing, showOnHover } = rowActions;
-        
-        // 只有在悬停当前行时才渲染操作按钮
-        if (showOnHover && this.hoveredRow !== rowIndex) {
-            return;
-        }
+        const { buttonHeight, buttonSpacing, buttonPadding, maxButtonsPerRow } = rowActions;
         
         // 按钮区域宽度
-        const actionsWidth = rowActions.width;
-        const scrollbarWidth = 12;
+        const actionsWidth = this.calculateActionsWidth();
+        const scrollbarWidth = 8; // Google风格滚动条宽度
         
         // 操作按钮区域位置：滚动条左侧
         const actionsX = width - scrollbarWidth - actionsWidth;
         
-        // 按钮容器背景
+        // 始终渲染按钮容器背景
         ctx.fillStyle = styles.actionButtonBg;
         ctx.fillRect(actionsX, y, actionsWidth, rowHeight);
         
-        // 按钮容器边框
+        // 始终渲染按钮容器边框
         ctx.strokeStyle = styles.actionButtonBorder;
         ctx.lineWidth = 1;
         this.roundRect(ctx, actionsX, y, actionsWidth, rowHeight, 4);
         ctx.stroke();
         
-        // 渲染按钮
+        // 计算按钮布局
+        // 使用与 calculateActionsWidth 相同的按钮宽度计算逻辑
+        let maxButtonWidth = 0;
+        rowActions.actions.forEach(action => {
+            ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            const textWidth = ctx.measureText(action.title).width;
+            const buttonWidth = Math.max(textWidth + buttonPadding * 2, buttonHeight * 1.5);
+            maxButtonWidth = Math.max(maxButtonWidth, buttonWidth);
+        });
+        
+        const rows = Math.ceil(rowActions.actions.length / maxButtonsPerRow);
+        const startY = y + (rowHeight - rows * buttonHeight - (rows - 1) * buttonSpacing) / 2;
+        
+        // 始终渲染所有操作按钮
         rowActions.actions.forEach((action, index) => {
-            const buttonX = actionsX + buttonSpacing + index * (buttonHeight + buttonSpacing);
+            const row = Math.floor(index / maxButtonsPerRow);
+            const col = index % maxButtonsPerRow;
+            
+            const buttonX = actionsX + buttonPadding + col * (maxButtonWidth + buttonSpacing);
+            const buttonY = startY + row * (buttonHeight + buttonSpacing);
             
             // 按钮背景
             ctx.fillStyle = styles.actionButtonBg;
-            this.roundRect(ctx, buttonX, y, buttonHeight, buttonHeight, 4);
+            this.roundRect(ctx, buttonX, buttonY, maxButtonWidth, buttonHeight, 4);
             ctx.fill();
             
             // 按钮边框
             ctx.strokeStyle = styles.actionButtonBorder;
             ctx.lineWidth = 1;
-            this.roundRect(ctx, buttonX, y, buttonHeight, buttonHeight, 4);
+            this.roundRect(ctx, buttonX, buttonY, maxButtonWidth, buttonHeight, 4);
             ctx.stroke();
             
             // 按钮文本
@@ -825,18 +1028,18 @@ class CanvasTable {
             ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(action.title, buttonX + buttonHeight / 2, y + buttonHeight / 2);
+            ctx.fillText(action.title, buttonX + maxButtonWidth / 2, buttonY + buttonHeight / 2);
             
             // 按钮悬停效果（如果当前行被悬停）
             if (this.hoveredRow === rowIndex) {
                 ctx.fillStyle = styles.actionButtonHoverBg;
-                this.roundRect(ctx, buttonX, y, buttonHeight, buttonHeight, 4);
+                this.roundRect(ctx, buttonX, buttonY, maxButtonWidth, buttonHeight, 4);
                 ctx.fill();
                 ctx.strokeStyle = styles.actionButtonHoverBorder;
-                this.roundRect(ctx, buttonX, y, buttonHeight, buttonHeight, 4);
+                this.roundRect(ctx, buttonX, buttonY, maxButtonWidth, buttonHeight, 4);
                 ctx.stroke();
                 ctx.fillStyle = styles.actionButtonHoverText;
-                ctx.fillText(action.title, buttonX + buttonHeight / 2, y + buttonHeight / 2);
+                ctx.fillText(action.title, buttonX + maxButtonWidth / 2, buttonY + buttonHeight / 2);
             }
         });
     }
